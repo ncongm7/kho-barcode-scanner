@@ -1,116 +1,80 @@
 <!DOCTYPE html>
-<html>
-  <head>
+<html lang="vi">
+<head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quét Mã Vạch - Test</title>
-    <!-- Nhúng thư viện html5-qrcode -->
-    <script
-      src="https://unpkg.com/html5-qrcode"
-      type="text/javascript"
-    ></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <style>
-      body {
-        font-family: sans-serif;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-      }
-      /* Style cho khung camera */
-      #reader {
-        width: 90%;
-        max-width: 500px;
-        border: 2px solid #ccc;
-        border-radius: 8px;
-      }
-      /* Style cho khu vực hiển thị kết quả */
-      #result-container {
-        margin-top: 20px;
-        padding: 15px;
-        border: 1px solid #ddd;
-        border-radius: 5px;
-        background-color: #f9f9f9;
-        text-align: center;
-      }
-      #result {
-        font-size: 1.2rem;
-        font-weight: bold;
-        color: #333;
-      }
-      #scan-again-button {
-        margin-top: 15px;
-        padding: 10px 20px;
-        font-size: 1rem;
-        cursor: pointer;
-        border-radius: 5px;
-        border: none;
-        background-color: #007bff;
-        color: white;
-        /* Ẩn nút này đi lúc đầu */
-        display: none;
-      }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 10px; box-sizing: border-box; }
+        main { width: 100%; max-width: 500px; }
+        h2 { text-align: center; }
+        #reader { border: 2px solid #dedede; border-radius: 8px; overflow: hidden; }
+        #result-container { margin-top: 20px; text-align: center; }
+        #result { font-size: 1.2rem; font-weight: bold; color: #333; word-wrap: break-word; }
+        #scan-again-button { margin-top: 15px; padding: 12px 24px; font-size: 1rem; cursor: pointer; border-radius: 8px; border: none; background-color: #007bff; color: white; display: none; }
     </style>
-  </head>
-  <body>
-    <h2 style="text-align: center">🔍 Quét Mã Vạch Bằng Camera</h2>
-
-    <div id="reader"></div>
-
-    <div id="result-container">
-      <div id="result">Hướng camera vào mã vạch...</div>
-    </div>
-
-    <button id="scan-again-button">Quét Lại</button>
+</head>
+<body>
+    <main>
+        <h2>🔍 Quét Mã Vạch Bằng Camera</h2>
+        <div id="reader"></div>
+        <div id="result-container">
+            <div id="result">Đang khởi động camera...</div>
+        </div>
+        <button id="scan-again-button">Quét Lại</button>
+    </main>
 
     <script>
-      const resultDiv = document.getElementById("result");
-      const scanAgainButton = document.getElementById("scan-again-button");
+        const resultDiv = document.getElementById('result');
+        const scanAgainButton = document.getElementById('scan-again-button');
+        const readerDiv = document.getElementById('reader');
 
-      // Khởi tạo đối tượng quét mã
-      const html5QrcodeScanner = new Html5QrcodeScanner(
-        "reader", // ID của thẻ div chứa camera
-        {
-          fps: 10, // Khung hình/giây
-          qrbox: { width: 250, height: 250 }, // Kích thước khung quét
-          // Thư viện này hỗ trợ cả QR và Barcode
-        },
-        /* verbose= */ false
-      );
+        // Khởi tạo đối tượng quét mã
+        const html5Qrcode = new Html5Qrcode("reader");
 
-      // Hàm xử lý khi quét thành công
-      function onScanSuccess(decodedText, decodedResult) {
-        // Hiển thị kết quả quét được
-        resultDiv.innerHTML = `✅ Quét thành công: <span style="color: green;">${decodedText}</span>`;
+        // Hàm xử lý khi quét thành công
+        const onScanSuccess = (decodedText, decodedResult) => {
+            resultDiv.innerHTML = `✅ Quét thành công: <span style="color: green;">${decodedText}</span>`;
+            
+            // DỪNG camera sau khi quét
+            html5Qrcode.stop().then(() => {
+                readerDiv.style.display = 'none'; // Ẩn khung camera đi
+                scanAgainButton.style.display = 'block'; // Hiện nút quét lại
+            }).catch(err => {
+                console.error("Lỗi khi dừng camera:", err);
+            });
+        };
 
-        // DỪNG camera sau khi quét thành công
-        html5QrcodeScanner.clear().catch((error) => {
-          console.error("Không thể dừng scanner.", error);
+        // Cấu hình cho camera
+        const config = { 
+            fps: 10, 
+            qrbox: { width: 280, height: 120 }, // Hộp quét hình chữ nhật, hợp với barcode
+            // **QUAN TRỌNG: Chỉ định loại mã vạch cần quét**
+            formatsToSupport: [ Html5QrcodeSupportedFormats.CODE_128 ]
+        };
+
+        // Hàm để bắt đầu quét
+        const startScanning = () => {
+            resultDiv.innerHTML = "Hướng camera vào mã vạch...";
+            readerDiv.style.display = 'block';
+            scanAgainButton.style.display = 'none';
+            // Bắt đầu quét bằng camera sau của điện thoại
+            html5Qrcode.start({ facingMode: "environment" }, config, onScanSuccess)
+                .catch(err => {
+                    resultDiv.innerHTML = `❌ Lỗi camera: ${err}`;
+                    console.error("Không thể bắt đầu camera", err);
+                });
+        };
+
+        // Gắn sự kiện cho nút "Quét Lại"
+        scanAgainButton.addEventListener('click', startScanning);
+
+        // Bắt đầu quét ngay khi trang được tải
+        // Chúng ta sẽ đợi một chút để đảm bảo mọi thứ sẵn sàng
+        document.addEventListener('DOMContentLoaded', (event) => {
+            startScanning();
         });
-
-        // Hiển thị nút "Quét Lại"
-        scanAgainButton.style.display = "block";
-      }
-
-      // Hàm xử lý khi quét thất bại (không cần làm gì cũng được)
-      function onScanFailure(error) {
-        // Có thể bỏ qua lỗi này, vì nó sẽ báo lỗi liên tục khi không tìm thấy mã
-        // console.warn(`Code scan error = ${error}`);
-      }
-
-      // Hàm để bắt đầu quá trình quét
-      function startScanning() {
-        resultDiv.innerText = "Hướng camera vào mã vạch...";
-        scanAgainButton.style.display = "none"; // Ẩn nút quét lại
-        html5QrcodeScanner.render(onScanSuccess, onScanFailure);
-      }
-
-      // Gắn sự kiện cho nút "Quét Lại"
-      scanAgainButton.addEventListener("click", () => {
-        startScanning();
-      });
-
-      // Bắt đầu quét ngay khi tải trang
-      startScanning();
     </script>
-  </body>
+</body>
 </html>
